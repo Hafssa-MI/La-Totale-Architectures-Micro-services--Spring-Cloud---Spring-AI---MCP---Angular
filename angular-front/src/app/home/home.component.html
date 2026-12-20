@@ -1,0 +1,54 @@
+<div class="page">
+  <section class="hero">
+    <h1>Bonjour {{ auth.firstName }} 👋</h1>
+    <p>
+      @if (auth.hasRole('ADVISOR')) {
+        Suivez les demandes de crédit de vos clients et traitez-les en quelques clics.
+      } @else {
+        Déposez une demande de crédit depuis ce site ou depuis Telegram, et suivez-la en temps réel.
+      }
+    </p>
+  </section>
+
+  <div class="tiles">
+    @if (auth.hasRole('CLIENT')) {
+      <a class="tile" routerLink="/credit/new">
+        <div class="icon"><i class="bi bi-cash-coin"></i></div>
+        <h3>Demander un crédit</h3>
+        <p>Saisissez un montant et une durée, confirmez, recevez votre référence.</p>
+      </a>
+      <a class="tile" routerLink="/credit/mine">
+        <div class="icon"><i class="bi bi-folder2-open"></i></div>
+        <h3>Mon espace</h3>
+        <p>Vos demandes, leurs décisions, vos notifications et la liaison Telegram.</p>
+      </a>
+      <a class="tile" routerLink="/accounts">
+        <div class="icon"><i class="bi bi-wallet2"></i></div>
+        <h3>Mes comptes</h3>
+        <p>Consultez les comptes bancaires et leurs soldes.</p>
+      </a>
+    }
+    @if (auth.hasRole('ADVISOR')) {
+      <a class="tile" routerLink="/advisor/requests">
+        <div class="icon"><i class="bi bi-inbox"></i></div>
+        <h3>Demandes de crédit</h3>
+        <p>Consultez, acceptez ou refusez les demandes (avec un motif).</p>
+      </a>
+      <a class="tile" routerLink="/advisor/dashboard">
+        <div class="icon"><i class="bi bi-speedometer2"></i></div>
+        <h3>Tableau de bord</h3>
+        <p>Demandes en attente, acceptées, refusées et délai moyen de décision.</p>
+      </a>
+      <a class="tile" routerLink="/clients">
+        <div class="icon"><i class="bi bi-people"></i></div>
+        <h3>Clients</h3>
+        <p>La liste des clients de la banque.</p>
+      </a>
+    }
+    <a class="tile" routerLink="/bot">
+      <div class="icon"><i class="bi bi-chat-dots"></i></div>
+      <h3>Assistant IA</h3>
+      <p>Posez vos questions sur les clients et les comptes.</p>
+    </a>
+  </div>
+</div>

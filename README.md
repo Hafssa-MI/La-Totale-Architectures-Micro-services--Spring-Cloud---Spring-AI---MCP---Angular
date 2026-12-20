@@ -216,3 +216,110 @@ Objectifs de cette partie :
 ![img_31.png](img_31.png)
 ![img_32.png](img_32.png)
 ![img_33.png](img_33.png)
+
+
+---
+---
+
+# Partie 4 : Demande de crédit sécurisée (Kafka, Keycloak, MCP, Telegram)
+
+Objectifs de cette partie :
+- Microservice de demandes de crédit (base propre, référence, statut « En attente », décision du conseiller avec motif)
+- Deux modes de dépôt : depuis Angular et depuis le chatbot Telegram via un outil MCP
+- Tableau de bord conseiller (en attente / acceptées / refusées, délai moyen, filtre sur la période)
+- Événements Kafka (création, décision) et microservice de notifications idempotent
+- Sécurité Keycloak (OpenID Connect côté Angular, OAuth 2.0 + Spring Security côté API)
+- Extension choisie : **suivi des demandes via Telegram** (outil MCP `list_my_credit_requests`)
+
+## Schéma d'architecture
+
+![Architecture](docs/architecture.png)
+
+![Parcours de dépôt](docs/sequence-depot.png)
+
+(Sources Mermaid : `docs/architecture.mmd` et `docs/sequence-depot.mmd`.)
+
+## 4.1 Nouveaux modules
+
+| Module | Port | Rôle |
+|---|---|---|
+| `credit-service` | 8059 | API REST des demandes, serveur MCP (`/mcp`), publication Kafka. Base PostgreSQL `creditdb` |
+| `notification-service` | 8060 | Consomme `credit.decided`, enregistre une notification par événement. Base PostgreSQL `notifdb` |
+| Keycloak | 8180 | Realm `ebank` (importé automatiquement), rôles `CLIENT`, `ADVISOR`, `BOT` |
+| Kafka | 9092 | Topics `credit.created` et `credit.decided` (3 partitions, clé = référence) |
+| PostgreSQL | 5433 | Bases `creditdb` et `notifdb` |
+
+Les API sont exposées via la gateway existante (routage dynamique par Eureka) :
+`http://localhost:9999/CREDIT-SERVICE/credits/...` et `http://localhost:9999/NOTIFICATION-SERVICE/notifications/...`
+
+## 4.2 Lancement
+
+1. **Infrastructure** (Kafka, PostgreSQL, Keycloak) :
+   ```bash
+   docker compose up -d
+   ```
+   Keycloak importe le realm `ebank` (`docker/keycloak/ebank-realm.json`) au premier démarrage ; console d'admin : http://localhost:8180 (admin / admin).
+2. **Configuration du chatbot** : ajouter à la fin de `ebank-bot/src/main/resources/application.properties` le contenu de `docs/ebank-bot-properties-to-add.properties` (URL du MCP credit + compte de service).
+3. **Microservices**, dans cet ordre (un terminal par service avec `mvn spring-boot:run` dans le dossier du module, ou depuis IntelliJ) :
+   `discovery-service` → `customer-service` → `ebank-service` → `credit-service` → `notification-service` → `gateway-service` → `ebank-bot`
+   (le `credit-service` doit être démarré avant `ebank-bot`, qui s'y connecte en MCP au démarrage).
+4. **Angular** :
+   ```bash
+   cd angular-front
+   npm install
+   npm start        # http://localhost:4200
+   ```
+
+### Configuration de Kafka
+
+- Broker unique en mode KRaft (sans ZooKeeper), accessible sur `localhost:9092`.
+- Les topics sont créés au démarrage du `credit-service` (`KafkaTopics`).
+- Producteur : `acks=all`, clé `String` = référence de la demande, valeur JSON (`CreditEvent`). La publication se fait **après le commit** de la transaction (`@TransactionalEventListener(AFTER_COMMIT)`).
+- Consommateur (`notification-service`) : groupe `notification-service`, `auto-offset-reset=earliest`. Si le service est arrêté, les événements restent dans Kafka et sont livrés au redémarrage.
+- Chaque événement porte un `eventId` unique (UUID, stocké avec la demande) ; la table `notification` a une contrainte d'unicité sur `eventId`.
+
+## 4.3 Comptes de démonstration (données fictives)
+
+| Utilisateur | Mot de passe | Rôle |
+|---|---|---|
+| `client1` | `client1` | CLIENT |
+| `client2` | `client2` | CLIENT |
+| `conseiller1` | `conseiller1` | ADVISOR |
+
+Compte de service du chatbot : client Keycloak `ebank-bot` (secret `ebank-bot-secret`), rôle `BOT`. Ces secrets sont destinés à la démonstration locale uniquement.
+
+## 4.4 Droits appliqués côté serveur
+
+| Endpoint | Client | Conseiller | Bot |
+|---|---|---|---|
+| `POST /credits`, `GET /credits/mine`, `POST /credits/telegram/link-code` | oui | non (403) | non |
+| `GET /credits/{ref}` | uniquement ses demandes (sinon 403) | oui | non |
+| `GET /credits`, `GET /credits/stats`, `PUT /credits/{ref}/decision` | non (403) | oui | non |
+| `/mcp` (outils MCP) | non | non | oui |
+| `GET /notifications/mine` | ses notifications | — | — |
+
+Le rôle est lu dans le claim `realm_access.roles` du jeton ; l'identité du client est toujours le claim `sub` du jeton (jamais une valeur envoyée dans le corps de la requête).
+
+## 4.5 Dépôt depuis Telegram via MCP
+
+1. Le client se connecte à Angular, ouvre **Mon espace** et clique sur **Générer un code** (valable 10 minutes, usage unique).
+2. Dans Telegram : `/link CODE` → outil MCP `link_telegram_account` : le chat Telegram est associé à l'identité Keycloak vérifiée.
+3. `/credit` → le bot demande le montant, puis la durée, affiche un récapitulatif avec les boutons **Confirmer / Annuler**.
+4. Seule la confirmation explicite déclenche l'appel de l'outil MCP `submit_credit_request`, qui renvoie la référence.
+
+Choix de conception :
+- Le flux de dépôt est une machine à états dans le code du bot, pas une décision du LLM : la confirmation ne peut pas être « devinée » par le modèle.
+- Les outils de crédit sont **retirés** de la liste d'outils proposée au LLM (`EbankAIAgent`) ; le chat id vient de Telegram, jamais du modèle.
+- L'état de la conversation est en mémoire : si l'échange est interrompu (ou expire après 10 minutes), rien n'a été envoyé au `credit-service`, donc aucune demande n'est créée.
+- Si le `credit-service` est indisponible au moment de la confirmation, le bot l'indique et précise qu'aucune demande n'a été enregistrée.
+
+## 4.6 Extension : suivi des demandes via Telegram
+
+`/mesdemandes` appelle l'outil MCP `list_my_credit_requests`, qui ne renvoie que les demandes du client associé au chat Telegram (statut, montant, durée, motif de la décision).
+
+## 4.7 Captures
+![img34](image.png)
+![img35](image-1.png)
+![img36](image-2.png)
+![img37](image-3.png)
+![img38](image-4.png)

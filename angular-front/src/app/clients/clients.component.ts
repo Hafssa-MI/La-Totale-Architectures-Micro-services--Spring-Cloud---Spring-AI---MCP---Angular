@@ -19,7 +19,7 @@ export class ClientsComponent {
   public loadService = inject(LoadingService);
 
   clients$: Observable<ClientListState> = this.http
-    .get<Client[]>('http://localhost:9999/customers')
+    .get<Client[]>('http://localhost:9999/CUSTOMER-SERVICE/customers')
     .pipe(
       map(resp => ({
         clients: resp,
@@ -28,7 +28,7 @@ export class ClientsComponent {
       catchError(err =>
         of({
           status: RequestStatus.ERROR,
-          errorMessage: err.message || err.statusText
+          errorMessage: err.statusText || 'Service indisponible'
         })
       )
     );

@@ -1,0 +1,96 @@
+<div class="page page-narrow">
+  <header class="page-head">
+    <div>
+      <h1>Demande de crédit</h1>
+      <p>Trois étapes, moins d'une minute.</p>
+    </div>
+  </header>
+
+  <div class="stepper">
+    <div class="step" [class.active]="stepIndex === 1" [class.done]="stepIndex > 1"><span class="dot">@if (stepIndex > 1) {<i class="bi bi-check"></i>} @else {1}</span> Saisie</div>
+    <div class="step-line"></div>
+    <div class="step" [class.active]="stepIndex === 2" [class.done]="stepIndex > 2"><span class="dot">@if (stepIndex > 2) {<i class="bi bi-check"></i>} @else {2}</span> Confirmation</div>
+    <div class="step-line"></div>
+    <div class="step" [class.active]="stepIndex === 3"><span class="dot">3</span> Terminé</div>
+  </div>
+
+  @if (error) {
+    <div class="notice notice-bad"><i class="bi bi-exclamation-triangle"></i><div>{{ error }}</div></div>
+  }
+
+  @if (step === 'form') {
+    <form class="eb-card" (ngSubmit)="review()" novalidate>
+      <div class="field">
+        <label for="amount">Montant souhaité</label>
+        <div class="input-group-eb">
+          <input id="amount" class="input-eb" type="number" name="amount" [(ngModel)]="amount"
+                 [class.invalid]="touched && amountError" placeholder="ex. 50 000">
+          <span class="suffix">MAD</span>
+        </div>
+        @if (touched && amountError) {
+          <div class="hint error"><i class="bi bi-exclamation-circle"></i>{{ amountError }}</div>
+        } @else {
+          <div class="hint">Entre 1 000 et 5 000 000 MAD.</div>
+        }
+      </div>
+
+      <div class="field">
+        <label for="months">Durée</label>
+        <div class="input-group-eb">
+          <input id="months" class="input-eb" type="number" name="months" [(ngModel)]="durationMonths"
+                 [class.invalid]="touched && durationError" placeholder="ex. 24">
+          <span class="suffix">mois</span>
+        </div>
+        @if (touched && durationError) {
+          <div class="hint error"><i class="bi bi-exclamation-circle"></i>{{ durationError }}</div>
+        } @else {
+          <div class="hint">Entre 6 et 360 mois.</div>
+        }
+      </div>
+
+      @if (valid) {
+        <div class="notice notice-info">
+          <i class="bi bi-info-circle"></i>
+          <div>Soit environ <strong>{{ monthly | number:'1.0-0' }} MAD par mois</strong>
+            <span class="muted">(indicatif, hors intérêts et frais)</span>.</div>
+        </div>
+      }
+
+      <button class="btn-eb w-100 justify-content-center" type="submit">Continuer <i class="bi bi-arrow-right"></i></button>
+    </form>
+  }
+
+  @if (step === 'confirm') {
+    <div class="eb-card">
+      <h2><i class="bi bi-clipboard-check"></i> Vérifiez votre demande</h2>
+      <div class="summary-grid">
+        <div><div class="k">Montant</div><div class="v">{{ amount | number:'1.2-2' }} MAD</div></div>
+        <div><div class="k">Durée</div><div class="v">{{ durationMonths }} mois</div></div>
+        <div><div class="k">Par mois (indicatif)</div><div class="v">{{ monthly | number:'1.0-0' }} MAD</div></div>
+      </div>
+      <p class="muted">Une fois confirmée, la demande est transmise à un conseiller et reçoit le statut « En attente ».</p>
+      <div class="d-flex gap-2">
+        <button class="btn-eb btn-ok" (click)="confirm()" [disabled]="sending">
+          <i class="bi bi-check2-circle"></i> {{ sending ? 'Envoi…' : 'Confirmer le dépôt' }}
+        </button>
+        <button class="btn-soft" (click)="back()" [disabled]="sending"><i class="bi bi-pencil"></i> Modifier</button>
+      </div>
+    </div>
+  }
+
+  @if (step === 'done' && created) {
+    <div class="eb-card text-center" style="padding: 2.2rem 1.4rem">
+      <div class="mx-auto mb-3" style="width:64px;height:64px;border-radius:50%;background:var(--ok-soft);color:var(--ok);display:grid;place-items:center;font-size:2rem">
+        <i class="bi bi-check-lg"></i>
+      </div>
+      <h2 style="justify-content:center;font-size:1.3rem">Demande enregistrée</h2>
+      <p class="muted mb-3">Conservez votre référence pour suivre votre dossier.</p>
+      <div class="code-box mb-3"><span class="code" style="font-size:1.3rem;letter-spacing:.08em">{{ created.reference }}</span></div>
+      <div><span class="pill pill-pending">En attente</span></div>
+      <div class="d-flex gap-2 justify-content-center mt-4">
+        <a class="btn-eb" routerLink="/credit/mine"><i class="bi bi-folder2-open"></i> Voir mes demandes</a>
+        <button class="btn-soft" (click)="reset()"><i class="bi bi-plus-lg"></i> Nouvelle demande</button>
+      </div>
+    </div>
+  }
+</div>

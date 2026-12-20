@@ -1,22 +1,48 @@
-<div class="p-3">
-  <div class="card-body">
-    <input [(ngModel)]="query" type="text" class="form-control m-2" style="display: inline; width:80%">
-    <button (click)="askAgentStream()" class="btn btn-primary" style="display: inline">
-      <i class="bi bi-search"></i>
-    </button>
-    <div class="p-3">
-      @if (loadingService.isLoading()){
-        <div class="spinner-border" role="status">
-          <span class="visually-hidden">Loading...</span>
-        </div>
-      }
+<div class="page page-narrow" style="max-width: 820px">
+  <header class="page-head">
+    <div>
+      <h1>Assistant E-Bank</h1>
+      <p>Posez vos questions sur les clients et les comptes.</p>
     </div>
-  </div>
-  <div class="card-body">
-    @if (response$ | async ; as resp){
-      @if (resp.type=='Response'){
-        <markdown [data]="resp.content"></markdown>
-      }
+  </header>
+
+  <div class="eb-card">
+    @if (!lastQuery) {
+      <div class="empty" style="padding: 1.5rem 1rem">
+        <i class="bi bi-chat-dots"></i>
+        Essayez l'une de ces questions :
+      </div>
+      <div class="suggest" style="justify-content: center">
+        @for (s of suggestions; track s) {
+          <button type="button" (click)="ask(s)">{{ s }}</button>
+        }
+      </div>
+    } @else {
+      <div class="chat">
+        <div class="bubble user">{{ lastQuery }}</div>
+
+        @if (response$ | async; as resp) {
+          @if (resp.type === 'error') {
+            <div class="bubble err">
+              <i class="bi bi-exclamation-triangle"></i>
+              L'assistant est injoignable. Vérifiez que le service <strong>ebank-bot</strong> est démarré
+              (il doit apparaître dans Eureka sous le nom EBANK-BOT).
+            </div>
+          } @else if (resp.content) {
+            <div class="bubble bot"><markdown [data]="resp.content"></markdown></div>
+          } @else {
+            <div class="bubble bot"><span class="typing"><span></span><span></span><span></span></span></div>
+          }
+        }
+      </div>
     }
+
+    <div class="chat-input">
+      <input class="input-eb" type="text" placeholder="Écrivez votre question…" [(ngModel)]="query"
+             (keyup.enter)="askAgentStream()">
+      <button class="btn-eb" (click)="askAgentStream()" [disabled]="!query.trim()">
+        <i class="bi bi-send"></i> Envoyer
+      </button>
+    </div>
   </div>
 </div>

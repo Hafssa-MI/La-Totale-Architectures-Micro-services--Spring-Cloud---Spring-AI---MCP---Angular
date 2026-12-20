@@ -1,0 +1,101 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Demandes de crédit</h1>
+      <p>Consultez et traitez les demandes de tous les clients, quel que soit le canal de dépôt.</p>
+    </div>
+    <div class="actions">
+      <button class="btn-soft" (click)="load()"><i class="bi bi-arrow-clockwise"></i> Actualiser</button>
+    </div>
+  </header>
+
+  @if (error) { <div class="notice notice-bad"><i class="bi bi-exclamation-triangle"></i><div>{{ error }}</div></div> }
+  @if (message) { <div class="notice notice-ok"><i class="bi bi-check-circle"></i><div>{{ message }}</div></div> }
+
+  <div class="eb-card" style="padding: 1rem 1.4rem">
+    <div class="row g-3 align-items-end">
+      <div class="col-sm-4">
+        <label class="small fw-semibold mb-1">Statut</label>
+        <select class="input-eb" [(ngModel)]="statusFilter" (change)="load()">
+          <option value="">Tous</option>
+          <option value="PENDING">En attente</option>
+          <option value="ACCEPTED">Acceptées</option>
+          <option value="REFUSED">Refusées</option>
+        </select>
+      </div>
+      <div class="col-sm-4">
+        <label class="small fw-semibold mb-1">Déposées du</label>
+        <input type="date" class="input-eb" [(ngModel)]="from" (change)="load()">
+      </div>
+      <div class="col-sm-4">
+        <label class="small fw-semibold mb-1">au</label>
+        <input type="date" class="input-eb" [(ngModel)]="to" (change)="load()">
+      </div>
+    </div>
+  </div>
+
+  <div class="eb-card card-flush table-wrap">
+    <table class="table-eb">
+      <thead>
+        <tr><th>Référence</th><th>Client</th><th>Montant</th><th>Durée</th><th>Canal</th><th>Déposée le</th><th>Statut</th><th></th></tr>
+      </thead>
+      <tbody>
+        @for (r of requests; track r.reference) {
+          <tr>
+            <td class="ref">{{ r.reference }}</td>
+            <td>
+              <div class="person">
+                <div class="avatar-sm">{{ (r.customerUsername ?? '?').substring(0, 1).toUpperCase() }}</div>
+                {{ r.customerUsername }}
+              </div>
+            </td>
+            <td class="amount">{{ r.amount | number:'1.0-0' }} MAD</td>
+            <td>{{ r.durationMonths }} mois</td>
+            <td>
+              @if (r.channel === 'TELEGRAM') { <span class="chip"><i class="bi bi-telegram"></i> Telegram</span> }
+              @else { <span class="chip"><i class="bi bi-window"></i> Web</span> }
+            </td>
+            <td class="muted">{{ r.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
+            <td class="wrap">
+              <span [class]="'pill ' + pill(r.status)">{{ statusLabel(r.status) }}</span>
+              @if (r.decisionReason) { <div class="small muted mt-1">{{ r.decisionReason }}</div> }
+            </td>
+            <td style="text-align:right">
+              @if (r.status === 'PENDING') {
+                <button class="btn-eb btn-sm-eb" (click)="open(r)">Traiter</button>
+              } @else {
+                <button class="btn-soft btn-sm-eb" (click)="replay(r)"
+                        title="Republie l'événement de décision avec le même identifiant">
+                  <i class="bi bi-arrow-repeat"></i> Rejouer
+                </button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="8"><div class="empty"><i class="bi bi-inbox"></i>Aucune demande pour ces critères.</div></td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (selected) {
+    <div class="eb-card panel">
+      <h2><i class="bi bi-pencil-square"></i> Traiter la demande {{ selected.reference }}</h2>
+      <div class="summary-grid">
+        <div><div class="k">Client</div><div class="v">{{ selected.customerUsername }}</div></div>
+        <div><div class="k">Montant</div><div class="v">{{ selected.amount | number:'1.0-0' }} MAD</div></div>
+        <div><div class="k">Durée</div><div class="v">{{ selected.durationMonths }} mois</div></div>
+      </div>
+      <div class="field">
+        <label for="reason">Motif de la décision <span class="text-danger">*</span></label>
+        <textarea id="reason" class="input-eb" rows="2" [(ngModel)]="reason"
+                  placeholder="ex. Dossier complet, revenus suffisants"></textarea>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <button class="btn-eb btn-ok" [disabled]="!reason.trim()" (click)="decide('ACCEPTED')"><i class="bi bi-check2"></i> Accepter</button>
+        <button class="btn-eb btn-bad" [disabled]="!reason.trim()" (click)="decide('REFUSED')"><i class="bi bi-x-lg"></i> Refuser</button>
+        <button class="btn-soft" (click)="selected = undefined">Fermer</button>
+      </div>
+    </div>
+  }
+</div>

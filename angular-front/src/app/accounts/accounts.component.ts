@@ -1,15 +1,13 @@
 import {Component, inject} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
-import {AsyncPipe} from '@angular/common';
+import {AsyncPipe, DatePipe, DecimalPipe} from '@angular/common';
 import {catchError, map, Observable, of} from 'rxjs';
 import {Account, AccountListState, RequestStatus} from '../model/account.model';
 import {LoadingService} from '../services/loading.service';
 
 @Component({
   selector: 'app-accounts',
-  imports: [
-    AsyncPipe
-  ],
+  imports: [AsyncPipe, DecimalPipe, DatePipe],
   templateUrl: './accounts.component.html',
   styleUrl: './accounts.component.css'
 })
@@ -22,9 +20,13 @@ export class AccountsComponent {
       return {accounts: resp, status:RequestStatus.SUCCESS}
     }),
     catchError((err,caught) => {
-      return of({status:RequestStatus.ERROR, message:err.statusText})
+      return of({status:RequestStatus.ERROR, errorMessage:err.statusText || 'Service indisponible'})
     })
   );
 
   protected readonly RequestStatus = RequestStatus;
+
+  typeLabel(t?: string): string {
+    return t === 'SAVING-ACCOUNT' ? 'Épargne' : t === 'CURRENT-ACCOUNT' ? 'Courant' : (t ?? '');
+  }
 }
