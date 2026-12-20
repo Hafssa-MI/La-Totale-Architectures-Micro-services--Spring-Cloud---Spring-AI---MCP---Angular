@@ -4,12 +4,23 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.ToolCallbackProvider;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 
+import java.util.Arrays;
+import java.util.List;
+
 @Service
 public class EbankAIAgent {
+
+    /**
+     * Outils de crédit réservés au code du bot (confirmation explicite + identité Telegram vérifiée) :
+     * ils ne sont PAS proposés au LLM.
+     */
+    private static final List<String> BOT_ONLY_TOOLS =
+            List.of("submit_credit_request", "link_telegram_account", "list_my_credit_requests");
 
     private final ChatClient chatClient;
 
@@ -27,7 +38,9 @@ public class EbankAIAgent {
                 .defaultAdvisors(
                         MessageChatMemoryAdvisor.builder(chatMemory).build()
                 )
-                .defaultTools(tools)
+                .defaultToolCallbacks(Arrays.stream(tools.getToolCallbacks())
+                        .filter(EbankAIAgent::allowedForLlm)
+                        .toArray(ToolCallback[]::new))
                 .build();
     }
 
@@ -52,5 +65,10 @@ public class EbankAIAgent {
                 ))
                 .stream()
                 .content();
+    }
+
+    private static boolean allowedForLlm(ToolCallback callback) {
+        String name = callback.getToolDefinition().name();
+        return BOT_ONLY_TOOLS.stream().noneMatch(name::contains);
     }
 }
