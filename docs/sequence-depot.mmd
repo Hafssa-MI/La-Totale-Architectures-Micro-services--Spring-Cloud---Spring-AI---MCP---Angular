@@ -1,0 +1,41 @@
+sequenceDiagram
+  autonumber
+  actor C as Client
+  participant A as Angular
+  participant TG as Telegram Bot
+  participant CR as credit-service
+  participant K as Kafka
+  participant N as notification-service
+  actor S as Conseiller
+
+  rect rgb(235,245,255)
+  Note over C,CR: Dépôt depuis Angular
+  C->>A: montant + durée, confirmation
+  A->>CR: POST /credits (JWT client)
+  CR->>CR: enregistre (PENDING) puis commit
+  CR-->>A: référence
+  CR->>K: credit.created (clé = référence)
+  end
+
+  rect rgb(240,255,240)
+  Note over C,CR: Dépôt depuis Telegram (via MCP)
+  C->>A: génère un code (session authentifiée)
+  C->>TG: /link CODE
+  TG->>CR: MCP link_telegram_account
+  C->>TG: /credit, montant, durée
+  TG-->>C: récapitulatif + boutons
+  C->>TG: Confirmer
+  TG->>CR: MCP submit_credit_request (JWT BOT)
+  CR-->>TG: référence
+  CR->>K: credit.created (clé = référence)
+  end
+
+  rect rgb(255,248,230)
+  Note over S,N: Décision et notification
+  S->>CR: PUT /credits/{ref}/decision (JWT conseiller)
+  CR->>CR: statut + motif, commit
+  CR->>K: credit.decided (eventId unique)
+  K->>N: livraison (même eventId = ignoré)
+  N->>N: 1 notification par eventId
+  C->>A: consulte notification et statut
+  end

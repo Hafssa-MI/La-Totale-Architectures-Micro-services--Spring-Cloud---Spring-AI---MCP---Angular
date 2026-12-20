@@ -1,0 +1,23 @@
+flowchart LR
+  subgraph Clients
+    A["Angular (client / conseiller)"]
+    T["Telegram (client)"]
+  end
+  KC[("Keycloak\nOIDC + OAuth 2.0")]
+  GW["API Gateway :9999"]
+  BOT["ebank-bot :8058\nflux /credit + agent IA"]
+  CR["credit-service :8059\nAPI REST + serveur MCP\nPostgreSQL creditdb"]
+  K{{"Apache Kafka\ncredit.created / credit.decided\nclé = référence"}}
+  N["notification-service :8060\nPostgreSQL notifdb"]
+
+  A -- "1. login OIDC (PKCE)" --> KC
+  A -- "2. JWT Bearer" --> GW
+  GW --> CR
+  GW --> N
+  T -- "messages" --> BOT
+  BOT -- "client credentials (rôle BOT)" --> KC
+  BOT -- "outil MCP submit_credit_request\n(après confirmation explicite)" --> CR
+  CR -. "valide le JWT (issuer Keycloak)" .-> KC
+  N -. "valide le JWT" .-> KC
+  CR -- "publie après commit" --> K
+  K -- "credit.decided" --> N
