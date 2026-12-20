@@ -1,0 +1,2 @@
+CREATE DATABASE creditdb;
+CREATE DATABASE notifdb;
