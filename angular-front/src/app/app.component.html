@@ -1,69 +1,38 @@
+@if (loading.isLoading()) {
+  <div class="loading-bar"></div>
+}
 
-<nav class="navbar navbar-expand-lg navbar-light bg-light">
-  <div class="container-fluid">
-    <a class="navbar-brand" href="#">Navbar</a>
+<nav class="navbar navbar-expand-lg eb-nav">
+  <div class="container-fluid" style="max-width: 1320px">
+    <a class="eb-brand" routerLink="/">
+      <span class="mark"><i class="bi bi-bank2"></i></span> E-Bank
+    </a>
 
-    <button
-      class="navbar-toggler"
-      type="button"
-      data-bs-toggle="collapse"
-      data-bs-target="#navbarSupportedContent"
-      aria-controls="navbarSupportedContent"
-      aria-expanded="false"
-      aria-label="Toggle navigation">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#ebNav"
+            aria-controls="ebNav" aria-expanded="false" aria-label="Menu">
       <span class="navbar-toggler-icon"></span>
     </button>
 
-    <div class="collapse navbar-collapse" id="navbarSupportedContent">
-      <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-
-        <li class="nav-item">
-          <a class="nav-link active" aria-current="page" routerLink="/">Home</a>
-        </li>
-
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/accounts">Accounts</a>
-        </li>
-
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/clients">Clients</a>
-        </li>
-
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/bot">Bot</a>
-        </li>
-
-        <li class="nav-item dropdown">
-          <a
-            class="nav-link dropdown-toggle"
-            href="#"
-            id="navbarDropdown"
-            role="button"
-            data-bs-toggle="dropdown"
-            aria-expanded="false">
-            Dropdown
-          </a>
-
-          <ul class="dropdown-menu" aria-labelledby="navbarDropdown">
-            <li><a class="dropdown-item" href="#">Action</a></li>
-            <li><a class="dropdown-item" href="#">Another action</a></li>
-            <li><hr class="dropdown-divider"></li>
-            <li><a class="dropdown-item" href="#">Something else here</a></li>
-          </ul>
-        </li>
-
-        <li class="nav-item">
-          <a class="nav-link disabled" href="#" tabindex="-1" aria-disabled="true">
-            Disabled
-          </a>
-        </li>
-
+    <div class="collapse navbar-collapse" id="ebNav">
+      <ul class="navbar-nav me-auto ms-lg-4 gap-1">
+        @if (auth.hasRole('CLIENT')) {
+          <li class="nav-item"><a class="nav-link" routerLink="/accounts" routerLinkActive="active"><i class="bi bi-wallet2"></i> Comptes</a></li>
+          <li class="nav-item"><a class="nav-link" routerLink="/credit/new" routerLinkActive="active"><i class="bi bi-cash-coin"></i> Demander un crédit</a></li>
+          <li class="nav-item"><a class="nav-link" routerLink="/credit/mine" routerLinkActive="active"><i class="bi bi-folder2-open"></i> Mon espace</a></li>
+        }
+        @if (auth.hasRole('ADVISOR')) {
+          <li class="nav-item"><a class="nav-link" routerLink="/advisor/requests" routerLinkActive="active"><i class="bi bi-inbox"></i> Demandes</a></li>
+          <li class="nav-item"><a class="nav-link" routerLink="/advisor/dashboard" routerLinkActive="active"><i class="bi bi-speedometer2"></i> Tableau de bord</a></li>
+          <li class="nav-item"><a class="nav-link" routerLink="/clients" routerLinkActive="active"><i class="bi bi-people"></i> Clients</a></li>
+        }
+        <li class="nav-item"><a class="nav-link" routerLink="/bot" routerLinkActive="active"><i class="bi bi-chat-dots"></i> Assistant</a></li>
       </ul>
 
-      <form class="d-flex">
-        <input class="form-control me-2" type="search" placeholder="Search" aria-label="Search">
-        <button class="btn btn-outline-success" type="submit">Search</button>
-      </form>
+      <div class="eb-user">
+        <div class="eb-avatar">{{ auth.initials }}</div>
+        <div class="who">{{ auth.fullName }}<small>{{ auth.roleLabel }}</small></div>
+        <button class="btn-ghost ms-2" (click)="auth.logout()"><i class="bi bi-box-arrow-right"></i> Déconnexion</button>
+      </div>
     </div>
   </div>
 </nav>

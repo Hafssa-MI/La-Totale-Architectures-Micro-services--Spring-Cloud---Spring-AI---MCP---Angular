@@ -1,38 +1,38 @@
-
-<div>
-  <div class="p-3">
-    @if (loadService.isLoading()) {
-      <div class="spinner-border" role="status">
-        <span class="visually-hidden">Loading...</span>
-      </div>
-    }
-  </div>
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Clients</h1>
+      <p>Les clients enregistrés dans la banque.</p>
+    </div>
+  </header>
 
   @if (clients$ | async; as state) {
     @if (state.status === RequestStatus.ERROR) {
-      <div class="text-danger">
-        {{ state.errorMessage }}
+      <div class="notice notice-bad"><i class="bi bi-exclamation-triangle"></i>
+        <div>Impossible de charger les clients ({{ state.errorMessage }}). Vérifiez que <strong>customer-service</strong> est démarré.</div>
       </div>
     } @else if (state.status === RequestStatus.SUCCESS) {
-      <table class="table">
-        <thead>
-        <tr>
-          <th>ID</th>
-          <th>Name</th>
-          <th>Email</th>
-        </tr>
-        </thead>
-
-        <tbody>
-          @for (client of state.clients; track client.id) {
-            <tr>
-              <td>{{ client.id }}</td>
-              <td>{{ client.name }}</td>
-              <td>{{ client.email }}</td>
-            </tr>
-          }
-        </tbody>
-      </table>
+      <div class="eb-card card-flush table-wrap">
+        <table class="table-eb">
+          <thead><tr><th>Client</th><th>Email</th><th>Identifiant</th></tr></thead>
+          <tbody>
+            @for (client of state.clients; track client.id) {
+              <tr>
+                <td>
+                  <div class="person">
+                    <div class="avatar-sm">{{ (client.name ?? '?').substring(0, 1).toUpperCase() }}</div>
+                    <strong>{{ client.name }}</strong>
+                  </div>
+                </td>
+                <td>{{ client.email }}</td>
+                <td class="muted">#{{ client.id }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="3"><div class="empty"><i class="bi bi-people"></i>Aucun client.</div></td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
     }
   }
 </div>

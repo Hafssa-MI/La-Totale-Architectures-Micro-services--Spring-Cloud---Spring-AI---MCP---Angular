@@ -1,0 +1,68 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Tableau de bord</h1>
+      <p>Indicateurs alimentés par les demandes déposées depuis le web et depuis Telegram.</p>
+    </div>
+    <div class="actions">
+      <button class="btn-soft" (click)="load()"><i class="bi bi-arrow-clockwise"></i> Actualiser</button>
+    </div>
+  </header>
+
+  @if (error) { <div class="notice notice-bad"><i class="bi bi-exclamation-triangle"></i><div>{{ error }}</div></div> }
+
+  <div class="eb-card" style="padding: 1rem 1.4rem">
+    <div class="row g-3 align-items-end">
+      <div class="col-sm-4">
+        <label class="small fw-semibold mb-1">Période de dépôt : du</label>
+        <input type="date" class="input-eb" [(ngModel)]="from" (change)="load()">
+      </div>
+      <div class="col-sm-4">
+        <label class="small fw-semibold mb-1">au</label>
+        <input type="date" class="input-eb" [(ngModel)]="to" (change)="load()">
+      </div>
+      <div class="col-sm-4">
+        <button class="btn-soft" (click)="reset()"><i class="bi bi-x-circle"></i> Toutes les périodes</button>
+      </div>
+    </div>
+  </div>
+
+  @if (stats) {
+    <div class="kpis">
+      <div class="kpi warn">
+        <div class="icon"><i class="bi bi-hourglass-split"></i></div>
+        <div><div class="value">{{ stats.pending }}</div><div class="label">En attente</div></div>
+      </div>
+      <div class="kpi ok">
+        <div class="icon"><i class="bi bi-check-circle"></i></div>
+        <div><div class="value">{{ stats.accepted }}</div><div class="label">Acceptées</div></div>
+      </div>
+      <div class="kpi bad">
+        <div class="icon"><i class="bi bi-x-circle"></i></div>
+        <div><div class="value">{{ stats.refused }}</div><div class="label">Refusées</div></div>
+      </div>
+      <div class="kpi info">
+        <div class="icon"><i class="bi bi-stopwatch"></i></div>
+        <div><div class="value">{{ delay(stats.avgDecisionDelaySeconds) }}</div><div class="label">Délai moyen de décision</div></div>
+      </div>
+    </div>
+
+    <div class="eb-card">
+      <h2><i class="bi bi-pie-chart"></i> Répartition ({{ total }} demande{{ total > 1 ? 's' : '' }})</h2>
+      @if (total === 0) {
+        <div class="muted">Aucune demande sur cette période.</div>
+      } @else {
+        <div class="split-bar">
+          <span style="background: var(--warn)" [style.width.%]="pct(stats.pending)"></span>
+          <span style="background: var(--ok)" [style.width.%]="pct(stats.accepted)"></span>
+          <span style="background: var(--bad)" [style.width.%]="pct(stats.refused)"></span>
+        </div>
+        <div class="legend">
+          <span><i style="background: var(--warn)"></i>En attente {{ pct(stats.pending).toFixed(0) }} %</span>
+          <span><i style="background: var(--ok)"></i>Acceptées {{ pct(stats.accepted).toFixed(0) }} %</span>
+          <span><i style="background: var(--bad)"></i>Refusées {{ pct(stats.refused).toFixed(0) }} %</span>
+        </div>
+      }
+    </div>
+  }
+</div>

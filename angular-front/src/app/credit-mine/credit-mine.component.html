@@ -1,0 +1,91 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Mon espace</h1>
+      <p>Vos demandes de crédit, leurs décisions et vos notifications.</p>
+    </div>
+    <div class="actions">
+      <button class="btn-soft" (click)="refresh()"><i class="bi bi-arrow-clockwise"></i> Actualiser</button>
+      <a class="btn-eb" routerLink="/credit/new"><i class="bi bi-plus-lg"></i> Nouvelle demande</a>
+    </div>
+  </header>
+
+  @if (error) {
+    <div class="notice notice-bad"><i class="bi bi-exclamation-triangle"></i><div>{{ error }}</div></div>
+  }
+
+  <div class="eb-card card-flush">
+    <div style="padding: 1.2rem 1.4rem 0"><h2><i class="bi bi-cash-coin"></i> Mes demandes</h2></div>
+    <div class="table-wrap">
+      <table class="table-eb">
+        <thead>
+          <tr><th>Référence</th><th>Montant</th><th>Durée</th><th>Canal</th><th>Déposée le</th><th>Statut</th><th>Motif</th></tr>
+        </thead>
+        <tbody>
+          @for (r of requests; track r.reference) {
+            <tr>
+              <td class="ref">{{ r.reference }}</td>
+              <td class="amount">{{ r.amount | number:'1.0-0' }} MAD</td>
+              <td>{{ r.durationMonths }} mois</td>
+              <td>
+                @if (r.channel === 'TELEGRAM') { <span class="chip"><i class="bi bi-telegram"></i> Telegram</span> }
+                @else { <span class="chip"><i class="bi bi-window"></i> Web</span> }
+              </td>
+              <td class="muted">{{ r.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
+              <td><span class="pill" [class]="'pill ' + pill(r.status)">{{ statusLabel(r.status) }}</span></td>
+              <td class="muted wrap">{{ r.decisionReason || '—' }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="7"><div class="empty"><i class="bi bi-inbox"></i>Aucune demande pour le moment.</div></td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="eb-card card-flush">
+    <div style="padding: 1.2rem 1.4rem .2rem">
+      <h2><i class="bi bi-bell"></i> Notifications
+        @if (unread > 0) { <span class="pill pill-accepted" style="margin-left:.3rem">{{ unread }} nouvelle(s)</span> }
+      </h2>
+    </div>
+    @for (n of notifications; track n.id) {
+      <div class="notif" [class.unread]="!n.read">
+        <div class="ic" [style.background]="n.status === 'ACCEPTED' ? 'var(--ok-soft)' : 'var(--bad-soft)'"
+             [style.color]="n.status === 'ACCEPTED' ? 'var(--ok)' : 'var(--bad)'">
+          <i class="bi" [class.bi-check-circle]="n.status === 'ACCEPTED'" [class.bi-x-circle]="n.status !== 'ACCEPTED'"></i>
+        </div>
+        <div class="msg">{{ n.message }}
+          <div class="when">{{ n.createdAt | date:'dd/MM/yyyy HH:mm' }}</div>
+        </div>
+        @if (!n.read) {
+          <button class="btn-soft btn-sm-eb" (click)="markRead(n)">Marquer comme lue</button>
+        }
+      </div>
+    } @empty {
+      <div class="empty"><i class="bi bi-bell-slash"></i>Aucune notification.</div>
+    }
+  </div>
+
+  <div class="eb-card">
+    <h2><i class="bi bi-telegram"></i> Assistant Telegram</h2>
+    <ol class="steps-list">
+      <li>Cliquez sur « Générer un code » (valable 10 minutes).</li>
+      <li>Ouvrez la conversation avec le bot E-Bank sur Telegram.</li>
+      <li>Envoyez la commande affichée ci-dessous, puis <code class="cmd">/credit</code> pour déposer une demande.</li>
+    </ol>
+    <div class="d-flex flex-wrap align-items-center gap-3">
+      <button class="btn-eb btn-accent" (click)="generateCode()"><i class="bi bi-key"></i> Générer un code</button>
+      @if (linkCode) {
+        <div class="code-box">
+          <span class="code">{{ linkCode.code }}</span>
+          <button class="btn-soft btn-sm-eb" (click)="copy()">
+            <i class="bi" [class.bi-clipboard]="!copied" [class.bi-clipboard-check]="copied"></i>
+            {{ copied ? 'Copié' : 'Copier /link' }}
+          </button>
+        </div>
+        <span class="muted small">Valable jusqu'à {{ linkCode.expiresAt | date:'HH:mm' }}</span>
+      }
+    </div>
+  </div>
+</div>

@@ -1,38 +1,37 @@
-<div>
-  <div class="p-3">
-    @if (loadService.isLoading()){
-      <div class="spinner-border" role="status">
-        <span class="visually-hidden">Loading...</span>
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Comptes bancaires</h1>
+      <p>Vue d'ensemble des comptes et de leurs soldes.</p>
+    </div>
+  </header>
+
+  @if (accounts$ | async; as state) {
+    @if (state.status == RequestStatus.ERROR) {
+      <div class="notice notice-bad"><i class="bi bi-exclamation-triangle"></i>
+        <div>Impossible de charger les comptes ({{ state.errorMessage }}). Vérifiez que <strong>ebank-service</strong> et la gateway sont démarrés.</div>
+      </div>
+    } @else if (state.status == RequestStatus.SUCCESS) {
+      <div class="eb-card card-flush table-wrap">
+        <table class="table-eb">
+          <thead>
+            <tr><th>Compte</th><th>Type</th><th>Client</th><th>Ouvert le</th><th style="text-align:right">Solde</th></tr>
+          </thead>
+          <tbody>
+            @for (acc of state.accounts; track acc.id) {
+              <tr>
+                <td class="ref">{{ acc.id.substring(0, 8) }}…</td>
+                <td><span class="pill pill-neutral">{{ typeLabel(acc.type) }}</span></td>
+                <td>Client n° {{ acc.customerId }}</td>
+                <td class="muted">{{ acc.createdAt | date:'dd/MM/yyyy' }}</td>
+                <td class="amount" style="text-align:right">{{ acc.balance | number:'1.2-2' }} MAD</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="5"><div class="empty"><i class="bi bi-wallet2"></i>Aucun compte.</div></td></tr>
+            }
+          </tbody>
+        </table>
       </div>
     }
-  </div>
-  @if (accounts$|async; as state) {
-    @if (state.status==RequestStatus.ERROR){
-      <div class="text-danger">
-        {{state.errorMessage}}
-      </div>
-    } @else if (state.status==RequestStatus.SUCCESS){
-      <table class="table">
-        <thead>
-        <tr>
-          <th>ID</th><th>Balance</th><th>Date</th><th>Type</th><th>CustomerId</th>
-        </tr>
-        </thead>
-        <tbody>
-          @for (acc of state.accounts;track acc){
-            <tr>
-              <td>{{acc.id}}</td>
-              <td>{{acc.balance}}</td>
-              <td>{{acc.createdAt}}</td>
-              <td>{{acc.type}}</td>
-              <td>{{acc.customerId}}</td>
-            </tr>
-          }
-
-        </tbody>
-
-      </table>
-    }
-
   }
 </div>
